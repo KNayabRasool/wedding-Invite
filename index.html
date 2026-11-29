@@ -18,7 +18,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 
     body {
       background-color: var(--cream-bg);
@@ -35,8 +35,7 @@
       inset: 0;
       z-index: 300;
       pointer-events: none;
-      mix-blend-mode: multiply;
-      opacity: 0.22;
+      opacity: 0.9;
     }
 
     /* ===== Particle canvas (falling petals, gold dust) ===== */
@@ -74,16 +73,21 @@
       justify-content: center;
       padding: 20px;
       background: radial-gradient(circle at 50% 40%, #7d1d22 0%, #3a080b 62%, #1d0406 100%);
-      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s, visibility 1s ease 0.15s;
     }
-    #cover-screen.dismissed {
+    #cover-screen.opening .sw { animation-play-state: paused; }
+    #cover-screen.opening .cover-card::after { animation: none; opacity: 0; }
+    #cover-screen.dismissed { opacity: 0; visibility: hidden; pointer-events: none; }
+    .open-glow {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 110vmax; height: 110vmax;
+      margin: -55vmax 0 0 -55vmax;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 228, 160, 0.6) 0%, rgba(231, 200, 126, 0.24) 24%, rgba(200, 157, 70, 0) 56%);
       opacity: 0;
-      visibility: hidden;
       pointer-events: none;
-    }
-    #cover-screen.dismissed .cover-card {
-      transform: scale(1.07) translateY(-16px) !important;
-      transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+      will-change: transform, opacity;
     }
 
     .cover-card {
@@ -259,10 +263,9 @@
     .reveal-on-scroll {
       opacity: 0;
       transform: translateY(34px);
-      filter: blur(4px);
-      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1), filter 1s ease;
+      transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1), transform 1s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); filter: blur(0); }
+    .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
 
     /* ===== Fanoos lanterns ===== */
     .lantern-wrap {
@@ -658,10 +661,11 @@
   </svg>
 
   <canvas id="fx"></canvas>
-  <canvas id="grain"></canvas>
+  <div id="grain"></div>
 
   <!-- 1. Cover -->
   <div id="cover-screen">
+    <div class="open-glow" id="openGlow"></div>
     <div class="cover-card" id="coverCard">
       <div class="cover-arabesque-frame"></div>
       <svg class="cover-rose-tl" id="coverTL" viewBox="0 0 135 135"></svg>
@@ -1020,16 +1024,16 @@
        3. PAPER GRAIN
        ============================================================ */
     (function () {
-      const g = $('grain'), c = g.getContext('2d');
-      g.width = 220; g.height = 220;
-      const img = c.createImageData(220, 220);
+      const g = $('grain'), c = document.createElement('canvas');
+      c.width = 220; c.height = 220;
+      const x = c.getContext('2d'), img = x.createImageData(220, 220);
       for (let i = 0; i < img.data.length; i += 4) {
-        const v = 195 + Math.random() * 60;
-        img.data[i] = v; img.data[i + 1] = v - 4; img.data[i + 2] = v - 10; img.data[i + 3] = 255;
+        const a = Math.random();
+        img.data[i] = 90; img.data[i + 1] = 60; img.data[i + 2] = 40;
+        img.data[i + 3] = a > 0.55 ? Math.floor((a - 0.55) * 70) : 0;
       }
-      c.putImageData(img, 0, 0);
-      g.style.width = '100%'; g.style.height = '100%';
-      g.style.imageRendering = 'auto';
+      x.putImageData(img, 0, 0);
+      try { g.style.backgroundImage = 'url(' + c.toDataURL('image/png') + ')'; g.style.backgroundSize = '220px 220px'; } catch (_) {}
     })();
 
     /* ============================================================
@@ -1043,14 +1047,15 @@
       try {
         AC = new C();
         master = AC.createGain(); master.gain.value = 0.9;
-        const len = Math.floor(AC.sampleRate * 2.4), buf = AC.createBuffer(2, len, AC.sampleRate);
+        const len = Math.floor(AC.sampleRate * 3.2), buf = AC.createBuffer(2, len, AC.sampleRate);
         for (let ch = 0; ch < 2; ch++) {
           const d = buf.getChannelData(ch);
           for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
         }
         const conv = AC.createConvolver(); conv.buffer = buf;
-        const wet = AC.createGain(); wet.gain.value = 0.32;
-        master.connect(AC.destination); master.connect(conv); conv.connect(wet); wet.connect(AC.destination);
+        const wet = AC.createGain(); wet.gain.value = 0.38;
+        const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.25; comp.connect(AC.destination);
+        master.connect(comp); master.connect(conv); conv.connect(wet); wet.connect(comp);
       } catch (_) { AC = null; }
       return AC;
     }
@@ -1243,16 +1248,139 @@
       ], { duration: 3400, easing: 'ease-in-out' });
     }
 
-    document.getElementById('openBtn').addEventListener('click', () => {
-      chime();
-      $('cover-screen').classList.add('dismissed');
-      document.body.classList.remove('locked');
+    /* ---- Opening sound: low thump, velvet swell, warm pad, harp-like arpeggio, bell shimmer ---- */
+    function pluck(freq, t0, vol) {
+      const o = AC.createOscillator(), o2 = AC.createOscillator();
+      const g = AC.createGain(), g2 = AC.createGain(), lp = AC.createBiquadFilter();
+      o.type = 'triangle'; o.frequency.value = freq;
+      o2.type = 'sine'; o2.frequency.value = freq * 2; g2.gain.value = 0.28;
+      lp.type = 'lowpass'; lp.Q.value = 0.4;
+      lp.frequency.setValueAtTime(freq * 7, t0);
+      lp.frequency.exponentialRampToValueAtTime(freq * 1.6, t0 + 1.2);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(vol * 0.35, t0 + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); lp.connect(master);
+      o.start(t0); o2.start(t0); o.stop(t0 + 2.3); o2.stop(t0 + 2.3);
+    }
+    function openingSound() {
+      try {
+        if (!audio()) return;
+        const t = AC.currentTime + 0.04;
+        // soft low thump, like a heavy door easing open
+        const th = AC.createOscillator(), tg = AC.createGain();
+        th.type = 'sine';
+        th.frequency.setValueAtTime(130, t);
+        th.frequency.exponentialRampToValueAtTime(52, t + 0.42);
+        tg.gain.setValueAtTime(0.0001, t);
+        tg.gain.linearRampToValueAtTime(0.2, t + 0.02);
+        tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+        th.connect(tg); tg.connect(master); th.start(t); th.stop(t + 0.65);
+        // velvet swell: filtered noise that rises and fades
+        const nLen = Math.floor(AC.sampleRate * 1.8), nb = AC.createBuffer(1, nLen, AC.sampleRate), nd = nb.getChannelData(0);
+        for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+        const ns = AC.createBufferSource(); ns.buffer = nb;
+        const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+        bp.frequency.setValueAtTime(400, t);
+        bp.frequency.exponentialRampToValueAtTime(5200, t + 1.2);
+        const ng = AC.createGain();
+        ng.gain.setValueAtTime(0.0001, t);
+        ng.gain.exponentialRampToValueAtTime(0.12, t + 0.6);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+        ns.connect(bp); bp.connect(ng); ng.connect(master); ns.start(t); ns.stop(t + 1.8);
+        // warm pad: D major, slowly swelling
+        [[146.83, 0.03], [220, 0.022], [293.66, 0.02], [369.99, 0.014]].forEach(([fr, v]) => {
+          [-5, 5].forEach((dt) => {
+            const o = AC.createOscillator(), g = AC.createGain();
+            o.type = 'sine'; o.frequency.value = fr; o.detune.value = dt;
+            g.gain.setValueAtTime(0.0001, t + 0.2);
+            g.gain.linearRampToValueAtTime(v, t + 1.3);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 4.6);
+            o.connect(g); g.connect(master); o.start(t + 0.2); o.stop(t + 4.7);
+          });
+        });
+        // rising harp-like arpeggio (D F# A D F# A)
+        [587.33, 739.99, 880, 1174.66, 1479.98, 1760].forEach((fr, i) => pluck(fr, t + 0.55 + i * 0.125, 0.12 - i * 0.008));
+        // bell shimmer to finish
+        bell(1174.66, t + 1.4, 0.05);
+        bell(2349.32, t + 1.45, 0.035);
+      } catch (_) {}
+    }
+    // build the audio engine on first touch so the opening sound starts without lag
+    window.addEventListener('pointerdown', () => { try { audio(); } catch (_) {} }, { once: true, passive: true });
+
+    const openBtn = $('openBtn'), coverScreen = $('cover-screen'), openGlow = $('openGlow');
+    let opened = false;
+    function openInvitation() {
+      if (opened) return; opened = true;
+      openingSound();
+      window.scrollTo(0, 0);
       const [cx, cy] = centerOf(coverCard);
-      petalBurst(cx, cy + 40, 46, 380);
-      sparks(cx, cy, 36);
-      setTimeout(() => lanterns[0].classList.add('lit'), 900);
-      setTimeout(() => lanterns[1].classList.add('lit'), 1350);
-    });
+      const canAnim = !reduce && typeof coverCard.animate === 'function';
+      coverCard.style.transform = '';
+      coverCard.style.pointerEvents = 'none';
+      document.body.classList.remove('locked');
+      coverScreen.classList.add('opening');
+
+      if (!canAnim) {
+        coverScreen.classList.add('dismissed');
+        lanterns.forEach((l) => l.classList.add('lit'));
+        return;
+      }
+
+      // the tap is acknowledged by the button and the heart seal
+      openBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+      const heart = coverCard.querySelector('.cover-heart-circle');
+      if (heart) heart.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)' });
+
+      // the card dips slightly, then rises and dissolves while the roses slide off the corners
+      coverCard.style.willChange = 'transform, opacity';
+      const cardAnim = coverCard.animate([
+        { transform: 'scale(1) translateY(0)', opacity: 1, offset: 0, easing: 'ease-out' },
+        { transform: 'scale(.975) translateY(4px)', opacity: 1, offset: 0.16, easing: 'cubic-bezier(.5,0,.3,1)' },
+        { transform: 'scale(1.13) translateY(-26px)', opacity: 0, offset: 1 }
+      ], { duration: 1500, easing: 'linear', fill: 'forwards' });
+      [['coverTL', '-46px -46px'], ['coverBR', '46px 46px']].forEach(([id, tr]) => {
+        $(id).animate([{ translate: '0 0' }, { translate: tr }], { duration: 1500, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+      });
+
+      // a warm bloom of light behind the card
+      openGlow.animate([
+        { opacity: 0, transform: 'scale(.25)' },
+        { opacity: 1, transform: 'scale(.7)', offset: 0.35 },
+        { opacity: 0, transform: 'scale(1.15)' }
+      ], { duration: 1600, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
+
+      // the maroon backdrop melts away to reveal the invitation
+      const bg = coverScreen.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1150, delay: 500, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+      bg.onfinish = () => {
+        coverScreen.classList.add('dismissed');
+        coverCard.style.willChange = '';
+        [bg, cardAnim].forEach((a) => { try { a.cancel(); } catch (_) {} });
+      };
+
+      // the invitation settles in piece by piece
+      const rise = (el, delay, dist, from) => el.animate(
+        [{ opacity: 0, transform: `translateY(${dist}px) scale(${from || 1})` }, { opacity: 1, transform: 'translateY(0) scale(1)' }],
+        { duration: 1100, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+      [['.islamic-header', 650, 18], ['.save-the-date', 790, 16], ['.envelope-box', 930, 34, 0.96], ['.hero-couple', 1110, 22], ['.islamic-star-divider', 1280, 14]]
+        .forEach(([sel, d, dist, sc]) => { const el = document.querySelector(sel); if (el) rise(el, d, dist, sc); });
+
+      // lanterns lower into place with a gentle spring, then light up one after the other
+      lanterns.forEach((l, i) => {
+        l.animate([{ opacity: 0, transform: 'translateY(-120px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 1500, delay: 750 + i * 220, easing: 'cubic-bezier(.3,1.35,.5,1)', fill: 'backwards' });
+      });
+      setTimeout(() => { lanterns[0].classList.add('lit'); const [x, y] = centerOf(lanterns[0]); sparks(x, y + 12, 12); ping(880); }, 1800);
+      setTimeout(() => { lanterns[1].classList.add('lit'); const [x, y] = centerOf(lanterns[1]); sparks(x, y + 12, 12); ping(1174.66); }, 2200);
+
+      // petals and gold dust are released in waves, not all at once
+      [[250, 12, 300], [520, 14, 360], [820, 10, 260]].forEach(([d, n, sp]) => setTimeout(() => petalBurst(cx, cy + 40, n, sp), d));
+      setTimeout(() => sparks(cx, cy, 22), 200);
+      setTimeout(() => sparks(cx, cy - 10, 18), 600);
+    }
+    openBtn.addEventListener('click', openInvitation);
 
     lanterns.forEach((el) => {
       el.addEventListener('click', () => {
