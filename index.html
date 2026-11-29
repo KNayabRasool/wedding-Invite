@@ -593,7 +593,6 @@
     .venue-name { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.35rem; font-weight: 600; color: var(--maroon-card); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(200, 157, 70, 0.45); }
     .blessing-line { font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 1.6px; color: #5c4945; text-transform: uppercase; }
 
-    /* Handy floating auto-scroll pill */
     .autoscroll-pill {
       position: fixed;
       right: 16px;
@@ -807,7 +806,7 @@
               </div>
               <div class="parent-entry">
                 <strong>SHAIK SHAKILA</strong>
-                <span>Hindi B.Ed Teacher</span>
+                <span>Hindi B.Ed Teacher, Hyderabad</span>
               </div>
             </div>
 
@@ -816,12 +815,12 @@
             <div>
               <div class="parent-group-label">Groom's Parents</div>
               <div class="parent-entry">
-                <strong>LATE MOHAMMED ASIF PASHA</strong>
-                <span>Retired Indian Air Force</span>
+                <strong>[LATE] MOHAMMED ASIF PASHA</strong>
+                <span>Retired Indian Air Force, Hyderabad</span>
               </div>
               <div class="parent-entry">
                 <strong>REZWANA BEGUM</strong>
-                <span>Teacher, Business Owner, Now Home Maker</span>
+                <span>Teacher, Business Owner, Now Home Maker, Hyderabad</span>
               </div>
             </div>
           </div>
@@ -1342,7 +1341,6 @@
       autoRafId = requestAnimationFrame(stepAutoScroll);
     }
 
-    // Any manual user scroll/touch/wheel/key immediately yields control to the user
     function handleUserScrollInterrupt(e) {
       if (e && e.target && e.target.closest && e.target.closest('#autoScrollBtn')) return;
       if (autoScrolling || startTimerId) {
