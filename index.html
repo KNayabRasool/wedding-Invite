@@ -22,7 +22,8 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; scroll-padding-top: env(safe-area-inset-top, 0px); }
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+    html.smooth-nav { scroll-behavior: smooth; }
 
     body {
       background-color: var(--cream-bg);
@@ -245,7 +246,7 @@
         radial-gradient(circle at 18% 12%, rgba(200, 157, 70, 0.12), transparent 45%),
         radial-gradient(circle at 82% 52%, rgba(200, 157, 70, 0.1), transparent 50%),
         radial-gradient(circle at 50% 88%, rgba(90, 19, 22, 0.06), transparent 55%);
-      padding: 28px 36px 72px;
+      padding: 28px 36px 96px;
       text-align: center;
     }
 
@@ -270,7 +271,6 @@
     }
     .reveal-on-scroll.visible { opacity: 1; transform: translate3d(0, 0, 0); }
 
-    /* ===== Fanoos lanterns ===== */
     .lantern-wrap {
       position: absolute;
       top: 0;
@@ -593,8 +593,52 @@
     .venue-name { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 1.35rem; font-weight: 600; color: var(--maroon-card); margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(200, 157, 70, 0.45); }
     .blessing-line { font-family: 'Cinzel', serif; font-size: 0.66rem; letter-spacing: 1.6px; color: #5c4945; text-transform: uppercase; }
 
+    /* Handy floating auto-scroll pill */
+    .autoscroll-pill {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 90;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(231, 200, 126, 0.55);
+      background: rgba(66, 9, 12, 0.88);
+      color: var(--cream-card);
+      font-family: 'Cinzel', serif;
+      font-size: 0.64rem;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 22px rgba(25, 3, 5, 0.35);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0, 12px, 0);
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease, background 0.25s ease;
+    }
+    .autoscroll-pill.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 0);
+    }
+    .autoscroll-pill.active .dot {
+      background: var(--gold-light);
+      box-shadow: 0 0 8px var(--gold-light);
+    }
+    .autoscroll-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(251, 247, 240, 0.45);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
     @media (max-width: 640px) {
-      .invite-wrapper { padding: 28px 28px 72px; }
+      .invite-wrapper { padding: 28px 28px 92px; }
       .maroon-panel { padding: 28px 34px; }
       .roses-side-right { right: -34px; width: 72px; height: 225px; }
       .roses-side-left { left: -34px; width: 72px; height: 205px; }
@@ -845,6 +889,11 @@
     </div>
   </main>
 
+  <button type="button" class="autoscroll-pill active" id="autoScrollBtn" aria-pressed="true" title="Pause or resume gentle auto-scroll">
+    <span class="dot"></span>
+    <span id="autoScrollLabel">Auto Scroll</span>
+  </button>
+
   <script>
   (function () {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1051,7 +1100,6 @@
       try {
         if (!audio()) return;
         const t = AC.currentTime + 0.03;
-        // Soft low warmth cue
         const sub = AC.createOscillator(), sg = AC.createGain();
         sub.type = 'sine';
         sub.frequency.setValueAtTime(110, t);
@@ -1062,7 +1110,6 @@
         sub.connect(sg); sg.connect(master);
         sub.start(t); sub.stop(t + 1.15);
 
-        // Minimalist warm fifth + octave chime (D4, A4, D5, F#5)
         [293.66, 440.0, 587.33, 739.99].forEach((fr, i) => {
           softNote(fr, t + 0.14 + i * 0.16, 0.055 - i * 0.008, 2.2 - i * 0.25);
         });
@@ -1122,13 +1169,15 @@
       ['#b69c76', '#eadcc2', '#fffaf0'], ['#c9ae84', '#f3e7d0', '#fffdf8']
     ];
     const sprites = PAL.map((p) => {
-      const c = document.createElement('canvas'); c.width = 56; c.height = 70;
+      const c = document.createElement('canvas'); c.width = 64; c.height = 80;
       const x = c.getContext('2d');
-      const g = x.createLinearGradient(0, 66, 0, 4);
+      const g = x.createLinearGradient(0, 76, 0, 4);
       g.addColorStop(0, p[0]); g.addColorStop(.5, p[1]); g.addColorStop(1, p[2]);
-      x.fillStyle = g; x.beginPath(); x.moveTo(28, 66);
-      x.bezierCurveTo(4, 56, -2, 22, 18, 5); x.bezierCurveTo(24, 0, 32, 0, 38, 5); x.bezierCurveTo(58, 22, 52, 56, 28, 66);
+      x.fillStyle = g; x.beginPath(); x.moveTo(32, 76);
+      x.bezierCurveTo(4, 64, -2, 26, 20, 6); x.bezierCurveTo(27, 0, 37, 0, 44, 6); x.bezierCurveTo(66, 26, 60, 64, 32, 76);
       x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(20, 8); x.bezierCurveTo(27, 1, 37, 1, 44, 8); x.stroke();
+      x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1; x.beginPath(); x.moveTo(32, 72); x.quadraticCurveTo(30, 40, 32, 14); x.stroke();
       return c;
     });
     const dustSprite = (function () {
@@ -1141,39 +1190,37 @@
     })();
 
     const petals = [], dust = [];
-    const AMB_PETALS = reduce ? 0 : (isMobile ? 6 : 12);
-    const AMB_DUST = reduce ? 0 : (isMobile ? 12 : 26);
+    const AMB_PETALS = reduce ? 0 : (isMobile ? 9 : 13);
+    const AMB_DUST = reduce ? 0 : (isMobile ? 16 : 28);
     const rand = (a, b) => a + Math.random() * (b - a);
 
     function newPetal(x, y, amb) {
-      const sz = rand(14, 24);
+      const sz = rand(15, 26);
       return {
-        x, y, vx: rand(-12, 12), vy: rand(30, 52), rot: rand(0, 6.28), vr: rand(-1.3, 1.3),
-        flip: rand(0, 6.28), vf: rand(1.4, 3.0), sz, spr: sprites[(Math.random() * sprites.length) | 0],
-        ph: rand(0, 6.28), term: rand(36, 58), amb: !!amb, wind: true, a: amb ? 0.88 : 1
+        x, y, vx: rand(-12, 12), vy: rand(30, 55), rot: rand(0, 6.28), vr: rand(-1.4, 1.4),
+        flip: rand(0, 6.28), vf: rand(1.5, 3.4), sz, spr: sprites[(Math.random() * sprites.length) | 0],
+        ph: rand(0, 6.28), term: rand(38, 62), amb: !!amb, wind: true, a: amb ? 0.92 : 1
       };
     }
     for (let i = 0; i < AMB_PETALS; i++) petals.push(newPetal(rand(0, W), rand(-H * 0.2, H), true));
-    for (let i = 0; i < AMB_DUST; i++) dust.push({ x: rand(0, W), y: rand(0, H), vx: rand(-4, 4), vy: rand(-11, -4), r: rand(5, 10), ph: rand(0, 6.28), life: 1e9, amb: true, tw: rand(1.2, 2.6) });
+    for (let i = 0; i < AMB_DUST; i++) dust.push({ x: rand(0, W), y: rand(0, H), vx: rand(-4, 4), vy: rand(-12, -4), r: rand(5, 11), ph: rand(0, 6.28), life: 1e9, amb: true, tw: rand(1.2, 2.8) });
 
     function petalBurst(x, y, n, spread) {
       if (reduce) return;
-      const count = isMobile ? Math.max(4, Math.round(n * 0.6)) : n;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < n; i++) {
         const p = newPetal(x + rand(-10, 10), y + rand(-10, 10), false);
-        p.vx = rand(-1, 1) * (spread || 210); p.vy = -rand(100, 290); p.vr = rand(-4.5, 4.5);
+        p.vx = rand(-1, 1) * (spread || 240); p.vy = -rand(120, 340); p.vr = rand(-5, 5);
         petals.push(p);
       }
-      if (petals.length > 100) petals.splice(0, petals.length - 100);
+      if (petals.length > 140) petals.splice(0, petals.length - 140);
     }
     function sparks(x, y, n) {
       if (reduce) return;
-      const count = isMobile ? Math.max(5, Math.round(n * 0.6)) : n;
-      for (let i = 0; i < count; i++) {
-        const a = rand(0, 6.28), s = rand(25, 120);
-        dust.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 25, r: rand(4, 9), ph: 0, life: rand(.7, 1.4), max: 1.4, amb: false, tw: 0, g: 65 });
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, 6.28), s = rand(30, 140);
+        dust.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, r: rand(5, 11), ph: 0, life: rand(.8, 1.6), max: 1.6, amb: false, tw: 0, g: 70 });
       }
-      if (dust.length > 160) dust.splice(0, dust.length - 160);
+      if (dust.length > 220) dust.splice(0, dust.length - 220);
     }
     function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 
@@ -1184,21 +1231,21 @@
 
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i];
-        p.vy += 260 * dt;
+        p.vy += 300 * dt;
         if (p.vy > p.term) p.vy -= (p.vy - p.term) * Math.min(1, 3 * dt);
         p.vx -= p.vx * 1.3 * dt;
-        const wind = p.wind ? Math.sin(T * 0.7 + p.ph) * 22 : 0;
+        const wind = p.wind ? Math.sin(T * 0.7 + p.ph) * 26 + Math.sin(T * 1.9 + p.ph * 2) * 9 : 0;
         p.x += (p.vx + wind) * dt; p.y += p.vy * dt;
         p.rot += p.vr * dt; p.flip += p.vf * dt;
         if (p.y > H + 40 || p.x < -60 || p.x > W + 60) {
           if (p.amb) { p.y = rand(-80, -20); p.x = rand(0, W); p.vy = p.term; p.vx = rand(-12, 12); }
           else { petals.splice(i, 1); continue; }
         }
-        const sx = Math.max(0.2, Math.abs(Math.cos(p.flip)));
+        const sx = Math.max(0.18, Math.abs(Math.cos(p.flip)));
         const w = p.sz, h = p.sz * 1.25;
         ctx.save();
         ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(sx, 1);
-        ctx.globalAlpha = p.a * (0.75 + 0.25 * sx);
+        ctx.globalAlpha = p.a * (0.72 + 0.28 * sx);
         ctx.drawImage(p.spr, -w / 2, -h / 2, w, h);
         ctx.restore();
       }
@@ -1206,16 +1253,16 @@
       for (let i = dust.length - 1; i >= 0; i--) {
         const d = dust[i];
         if (d.amb) {
-          d.x += (d.vx + Math.sin(T * .6 + d.ph) * 5) * dt; d.y += d.vy * dt;
+          d.x += (d.vx + Math.sin(T * .6 + d.ph) * 6) * dt; d.y += d.vy * dt;
           if (d.y < -20) { d.y = H + 20; d.x = rand(0, W); }
           if (d.x < -20) d.x = W + 20; if (d.x > W + 20) d.x = -20;
-          ctx.globalAlpha = 0.16 + 0.45 * Math.pow(0.5 + 0.5 * Math.sin(T * d.tw + d.ph), 2);
+          ctx.globalAlpha = 0.18 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(T * d.tw + d.ph), 2);
         } else {
           d.life -= dt;
           if (d.life <= 0) { dust.splice(i, 1); continue; }
           d.vy += (d.g || 0) * dt; d.vx -= d.vx * 1.5 * dt; d.vy -= d.vy * 0.6 * dt;
           d.x += d.vx * dt; d.y += d.vy * dt;
-          ctx.globalAlpha = Math.min(1, d.life / (d.max || 1)) * 0.9;
+          ctx.globalAlpha = Math.min(1, d.life / (d.max || 1)) * 0.95;
         }
         ctx.drawImage(dustSprite, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
       }
@@ -1228,12 +1275,104 @@
     window.addEventListener('pointermove', (e) => {
       if (reduce || isMobile) return;
       const now = performance.now();
-      if (now - lastTrail < 55) return; lastTrail = now;
-      dust.push({ x: e.clientX, y: e.clientY, vx: rand(-12, 12), vy: rand(-8, 14), r: rand(4, 7), ph: 0, life: 0.85, max: 0.85, amb: false, tw: 0, g: 35 });
+      if (now - lastTrail < 50) return; lastTrail = now;
+      dust.push({ x: e.clientX, y: e.clientY, vx: rand(-14, 14), vy: rand(-8, 16), r: rand(4, 8), ph: 0, life: 0.9, max: 0.9, amb: false, tw: 0, g: 40 });
     }, { passive: true });
 
     /* ============================================================
-       6. INTERACTIONS & SMOOTH MOBILE OPENING
+       6. GENTLE AUTO-SCROLL WITH INSTANT MANUAL OVERRIDE
+       ============================================================ */
+    const autoBtn = $('autoScrollBtn');
+    const autoLabel = $('autoScrollLabel');
+    let autoScrolling = false;
+    let autoRafId = null;
+    let lastScrollFrame = 0;
+    let scrollRemainder = 0;
+    let startTimerId = null;
+
+    function syncAutoBtn() {
+      autoBtn.classList.toggle('active', autoScrolling);
+      autoBtn.setAttribute('aria-pressed', autoScrolling ? 'true' : 'false');
+      autoLabel.textContent = autoScrolling ? 'Auto Scroll' : 'Paused';
+    }
+
+    function stopAutoScroll(byUser) {
+      if (startTimerId) { clearTimeout(startTimerId); startTimerId = null; }
+      autoScrolling = false;
+      scrollRemainder = 0;
+      if (autoRafId) { cancelAnimationFrame(autoRafId); autoRafId = null; }
+      syncAutoBtn();
+      if (byUser) {
+        document.documentElement.classList.add('smooth-nav');
+      }
+    }
+
+    function stepAutoScroll(now) {
+      if (!autoScrolling) return;
+      if (!lastScrollFrame) lastScrollFrame = now;
+      const dt = Math.min(0.05, (now - lastScrollFrame) / 1000);
+      lastScrollFrame = now;
+
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (window.scrollY >= maxScroll - 2) {
+        stopAutoScroll(false);
+        return;
+      }
+
+      const speedPxPerSec = isMobile ? 20 : 24;
+      scrollRemainder += speedPxPerSec * dt;
+      const step = Math.floor(scrollRemainder);
+      if (step >= 1) {
+        scrollRemainder -= step;
+        window.scrollTo({ top: Math.min(maxScroll, window.scrollY + step), behavior: 'instant' });
+      }
+      autoRafId = requestAnimationFrame(stepAutoScroll);
+    }
+
+    function startAutoScroll() {
+      if (reduce) return;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (window.scrollY >= maxScroll - 2) return;
+      document.documentElement.classList.remove('smooth-nav');
+      autoScrolling = true;
+      lastScrollFrame = 0;
+      scrollRemainder = 0;
+      syncAutoBtn();
+      if (autoRafId) cancelAnimationFrame(autoRafId);
+      autoRafId = requestAnimationFrame(stepAutoScroll);
+    }
+
+    // Any manual user scroll/touch/wheel/key immediately yields control to the user
+    function handleUserScrollInterrupt(e) {
+      if (e && e.target && e.target.closest && e.target.closest('#autoScrollBtn')) return;
+      if (autoScrolling || startTimerId) {
+        stopAutoScroll(true);
+      }
+    }
+
+    window.addEventListener('wheel', handleUserScrollInterrupt, { passive: true });
+    window.addEventListener('touchstart', handleUserScrollInterrupt, { passive: true });
+    window.addEventListener('touchmove', handleUserScrollInterrupt, { passive: true });
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button === 1) handleUserScrollInterrupt(e);
+    }, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      const scrollKeys = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
+      if (scrollKeys.includes(e.key)) handleUserScrollInterrupt(e);
+    }, { passive: true });
+
+    autoBtn.addEventListener('click', () => {
+      if (autoScrolling) {
+        stopAutoScroll(true);
+        ping(659.25);
+      } else {
+        startAutoScroll();
+        ping(880);
+      }
+    });
+
+    /* ============================================================
+       7. INTERACTIONS & SMOOTH MOBILE OPENING
        ============================================================ */
     const coverCard = $('coverCard');
     if (!isMobile) {
@@ -1262,6 +1401,12 @@
       coverScreen.classList.add('dismissed');
       document.body.classList.remove('locked');
       window.scrollTo({ top: 0, behavior: 'instant' });
+      autoBtn.classList.add('visible');
+      if (!reduce) {
+        startTimerId = setTimeout(() => {
+          startAutoScroll();
+        }, 2100);
+      }
     }
 
     function openInvitation() {
@@ -1281,7 +1426,7 @@
         return;
       }
 
-      const dur = isMobile ? 1050 : 1350;
+      const dur = isMobile ? 1100 : 1350;
 
       const cardAnim = coverCard.animate([
         { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0 },
@@ -1340,11 +1485,14 @@
         );
       });
 
-      setTimeout(() => { lanterns[0].classList.add('lit'); sparks(...centerOf(lanterns[0]), 8); ping(880); }, baseDelay + 620);
-      setTimeout(() => { lanterns[1].classList.add('lit'); sparks(...centerOf(lanterns[1]), 8); ping(1174.66); }, baseDelay + 860);
+      setTimeout(() => { lanterns[0].classList.add('lit'); sparks(...centerOf(lanterns[0]), 12); ping(880); }, baseDelay + 620);
+      setTimeout(() => { lanterns[1].classList.add('lit'); sparks(...centerOf(lanterns[1]), 12); ping(1174.66); }, baseDelay + 860);
 
-      setTimeout(() => petalBurst(cx, cy + 20, 10, 220), 180);
-      setTimeout(() => sparks(cx, cy, 14), 220);
+      [[180, 14, 300], [450, 16, 360], [740, 12, 260]].forEach(([d, n, sp]) => {
+        setTimeout(() => petalBurst(cx, cy + 35, n, sp), d);
+      });
+      setTimeout(() => sparks(cx, cy, 22), 180);
+      setTimeout(() => sparks(cx, cy - 10, 18), 540);
     }
 
     openBtn.addEventListener('click', openInvitation);
@@ -1354,7 +1502,7 @@
         const lit = el.classList.toggle('lit');
         const [x, y] = centerOf(el);
         swing(el, lit ? 10 : 14);
-        if (lit) { sparks(x, y + 12, 10); ping(880); } else { ping(659.25); }
+        if (lit) { sparks(x, y + 12, 14); ping(880); } else { ping(659.25); }
       });
     });
 
@@ -1366,8 +1514,8 @@
         setTimeout(() => {
           chime(true);
           const r = envelopeBox.getBoundingClientRect();
-          sparks(r.left + r.width / 2, r.top + 40, 16);
-          petalBurst(r.left + r.width / 2, r.top + 70, 6, 120);
+          sparks(r.left + r.width / 2, r.top + 40, 24);
+          petalBurst(r.left + r.width / 2, r.top + 70, 9, 150);
         }, 650);
       }
     }
@@ -1379,7 +1527,7 @@
       el.addEventListener('click', () => {
         el.classList.toggle('bloomed');
         const [x, y] = centerOf(el);
-        petalBurst(x, y, 6, 160);
+        petalBurst(x, y, 10, 200);
         ping(783.99);
       });
     });
@@ -1405,7 +1553,7 @@
           duaHint.textContent = "✦ Tap for Nikah Blessing Dua ✦";
         }
       });
-      sparks(...centerOf(duaBox), 10);
+      sparks(...centerOf(duaBox), 14);
       ping(880);
     }
     duaBox.addEventListener('click', toggleIslamicDua);
@@ -1421,7 +1569,7 @@
     function cycleBlessing() {
       bi = (bi + 1) % blessings.length;
       swap([blessingStripText], () => { blessingStripText.textContent = blessings[bi]; });
-      sparks(...centerOf(blessingStrip), 8);
+      sparks(...centerOf(blessingStrip), 10);
       ping(783.99);
     }
     blessingStrip.addEventListener('click', cycleBlessing);
@@ -1429,7 +1577,7 @@
 
     $('starDivider').addEventListener('click', () => {
       chime(false);
-      sparks(...centerOf($('starDivider')), 18);
+      sparks(...centerOf($('starDivider')), 26);
     });
 
     const observer = new IntersectionObserver((entries) => {
